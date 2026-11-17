@@ -76,3 +76,26 @@ npm run build
 Site-ul este publicat din ramura `gh-pages`: **https://teodorab16.github.io/temco-website-demo/**
 La fiecare push pe ramura implicită, workflow-ul `.github/workflows/pages.yml` reconstruiește site-ul și actualizează `gh-pages`.
 (Setare necesară o singură dată: Settings → Pages → Deploy from a branch → `gh-pages` / root.)
+
+## Asistent de produs (demo)
+
+Butonul „Întreabă asistentul” din colțul paginii deschide un asistent care răspunde la întrebări despre produse, din documentația reală:
+
+- **Baza de cunoștințe** (`data/kb.json`): cele 315 fișe de produs, broșurile și fișele tehnice PDF ale producătorilor (text extras pagină cu pagină), paginile magazinului online și paginile producătorilor legate din fiecare produs, evenimentele.
+  - `scripts/scrape_docs.py` descarcă și extrage sursele.
+  - `scripts/build_kb.py` construiește fișierul.
+- **Căutare** (`src/js/agent/kb.js`): BM25 cu diacritice normalizate, coduri de model („BF-H190” = „bfh190”) și terminații românești/englezești. Rulează în browser, fără server.
+- **Agent** (`src/js/agent/agent.js`): Claude cu trei unelte (`search_products`, `get_product`, `search_documentation`), într-o buclă de tool use. Răspunde cu linkuri către fișa produsului și pagina din broșură (`#page=N`).
+- **Interfață** (`src/js/agent/ui.js`):
+  - pașii agentului sunt vizibili („Cum am găsit răspunsul”);
+  - răspunsurile se pot evalua (👍/👎), iar evaluările se exportă din setări ca JSON, pentru setul de teste;
+  - conversația se păstrează între pagini.
+- **Cheia API**: demo-ul apelează API-ul Anthropic direct din browser, cu o cheie introdusă în setările asistentului (păstrată doar în acel browser). Pentru producție, apelurile trec printr-un mic proxy pe server care ține cheia.
+
+```bash
+ANTHROPIC_API_KEY=... npm run agent -- "Ce canal de lucru are BF-H190?"
+```
+
+```bash
+ANTHROPIC_API_KEY=... npm run agent:eval
+```

@@ -26,7 +26,11 @@ const minCss = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '\
 fs.mkdirSync(path.join(OUT, 'assets/css'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'assets/css/main.css'), minCss(fs.readFileSync(path.join(ROOT, 'src/css/main.css'), 'utf8')));
 fs.mkdirSync(path.join(OUT, 'assets/js'), { recursive: true });
-for (const f of fs.readdirSync(path.join(ROOT, 'src/js'))) copy(`src/js/${f}`, `assets/js/${f}`);
+for (const f of fs.readdirSync(path.join(ROOT, 'src/js'))) if (fs.statSync(path.join(ROOT, 'src/js', f)).isFile()) copy(`src/js/${f}`, `assets/js/${f}`);
+// product assistant: modules, vendored Anthropic SDK (browser ESM build) and the knowledge base
+for (const f of fs.readdirSync(path.join(ROOT, 'src/js/agent'))) copy(`src/js/agent/${f}`, `assets/js/agent/${f}`);
+copy('src/vendor/anthropic-sdk.js', 'assets/vendor/anthropic-sdk.js');
+copy('data/kb.json', 'assets/agent/kb.json');
 for (const f of fs.readdirSync(path.join(ROOT, 'src/brand'))) if (fs.statSync(path.join(ROOT, 'src/brand', f)).isFile()) copy(`src/brand/${f}`, `assets/brand/${f}`);
 for (const f of fs.readdirSync(path.join(ROOT, 'src/brand/og'))) if (f.endsWith('.jpg')) copy(`src/brand/og/${f}`, `assets/og/${f}`);
 copy('src/brand/og/home.jpg', 'assets/og-default.jpg');

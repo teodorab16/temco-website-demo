@@ -10,6 +10,8 @@ import { topCategories } from './data.mjs';
 export const ASSET_VERSION = crypto.createHash('sha1')
   .update(fs.readFileSync(path.join(ROOT, 'src/css/main.css')))
   .update(fs.readFileSync(path.join(ROOT, 'src/js/main.js')))
+  .update(fs.readdirSync(path.join(ROOT, 'src/js/agent')).sort().map((f) => fs.readFileSync(path.join(ROOT, 'src/js/agent', f), 'utf8')).join(''))
+  .update(fs.readFileSync(path.join(ROOT, 'data/kb.json')))
   .digest('hex').slice(0, 8);
 
 // Logo from a cached sprite; the charcoal part uses currentColor (white on dark).
@@ -116,8 +118,64 @@ function footer(current) {
 </footer>`;
 }
 
-function chrome() {
+// Product assistant (demo): static shell here, logic in assets/js/agent/ui.js (loaded on first open).
+const KB_STATS = (() => {
+  const kb = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/kb.json'), 'utf8'));
+  const pdf = kb.chunks.filter((c) => c.t === 'brochure');
+  return { products: kb.products.length, pdfs: new Set(pdf.map((c) => c.url)).size };
+})();
+const AGENT_CHIPS = [
+  'Ce bronhoscoape aveți și prin ce diferă?',
+  'Ce canal de lucru are BF-H190?',
+  'Compresor dentar fără uscare pentru 2 unituri',
+  'Do you distribute FibroScan?',
+];
+function agent() {
   return `
+<button class="ask-fab" type="button" data-agent-open aria-controls="agent" aria-expanded="false">${icon('sparkle', { size: 18 })}<span>Întreabă asistentul</span></button>
+<section class="agent" id="agent" data-agent role="dialog" aria-modal="false" aria-labelledby="agent-title" hidden>
+  <header class="agent-head">
+    <span class="agent-mark" aria-hidden="true">${icon('sparkle', { size: 18 })}</span>
+    <div class="agent-id"><h2 id="agent-title">Asistent TEMCO</h2><p>Răspunde din documentația oficială</p></div>
+    <div class="agent-tools">
+      <button type="button" data-agent-reset aria-label="Conversație nouă" title="Conversație nouă">${icon('rotate', { size: 18 })}</button>
+      <button type="button" data-agent-settings aria-label="Setări asistent" title="Setări">${icon('key', { size: 18 })}</button>
+      <button type="button" data-agent-close aria-label="Închide asistentul" title="Închide">${icon('close', { size: 20 })}</button>
+    </div>
+  </header>
+  <div class="agent-key" data-agent-key hidden>
+    <h3>Conectați asistentul</h3>
+    <p>Demo: asistentul rulează pe Claude (Anthropic). Introduceți o cheie API, păstrată doar în acest browser.</p>
+    <form>
+      <label class="sr-only" for="agent-key-input">Cheie API Anthropic</label>
+      <input id="agent-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+      <button class="btn btn-dark btn-sm" type="submit">Salvează</button>
+    </form>
+    <p class="agent-key-msg" data-key-msg role="status" hidden></p>
+    <div class="agent-key-links">
+      <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Obțineți o cheie ${icon('arrowUpRight', { size: 14 })}</a>
+      <button type="button" data-key-export>Exportă evaluările</button>
+      <button type="button" data-key-clear hidden>Șterge cheia</button>
+    </div>
+  </div>
+  <div class="agent-log" data-agent-log>
+    <div class="agent-welcome" data-agent-welcome>
+      <h3>Cu ce vă pot ajuta?</h3>
+      <p>Caut în fișele celor ${KB_STATS.products} de produse și în ${KB_STATS.pdfs} de broșuri oficiale, apoi răspund cu trimitere la sursă.</p>
+      <ul class="agent-chips" role="list" data-agent-chips>${AGENT_CHIPS.map((c) => `<li><button type="button" data-agent-chip="${attr(c)}">${esc(c)}${icon('chevronRight', { size: 14 })}</button></li>`).join('')}</ul>
+    </div>
+  </div>
+  <form class="agent-form" data-agent-form>
+    <label class="sr-only" for="agent-input">Întrebarea dumneavoastră</label>
+    <textarea id="agent-input" rows="1" placeholder="Întrebați despre un produs…" enterkeyhint="send"></textarea>
+    <button type="submit" aria-label="Trimite" data-mode="send" disabled>${icon('arrowUp', { size: 18, cls: 'i-send' })}${icon('stop', { size: 18, cls: 'i-stop' })}</button>
+  </form>
+  <p class="agent-foot">Asistent AI în versiune demo. Poate greși: verificați detaliile cu echipa TEMCO.</p>
+</section>`;
+}
+
+function chrome() {
+  return `${agent()}
 <button class="to-top" type="button" data-to-top aria-label="Înapoi sus">${icon('arrowUp')}</button>
 <dialog class="search-dialog" data-search aria-label="Căutare">
   <form class="sd-head" method="dialog" role="search">
@@ -139,7 +197,7 @@ function chrome() {
 <div class="toast" role="status" aria-live="polite" data-toast></div>`;
 }
 
-export function page({ path: p, title, description, body, heroTheme = 'light', jsonld = [], ogCard = 'home', ogTitle, ogType = 'website', bodyClass = '', isPost = false, noindex = false, head = '' }) {
+export function page({ path: p, title, description, body, heroTheme = 'light', jsonld = [], ogCard = 'home', ogTitle, ogType = 'website', bodyClass = '', isPost = false, noindex = false, head = '', agentContext = null }) {
   const canonical = SITE.url + p;
   const fullTitle = title ? `${title} | TEMCO` : 'TEMCO | Tehno Electro Medical Company';
   const desc = description || SITE.description;
@@ -184,7 +242,7 @@ ${noindex || isDemo ? '<meta name="robots" content="noindex, follow">' : '<meta 
 <link rel="preload" href="${u('/assets/fonts/inter-latin-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${u('/assets/css/main.css')}?v=${ASSET_VERSION}">
 <script>document.documentElement.classList.add('js');</script>
-${head}
+${head}${agentContext ? `\n<meta name="temco-agent" content="${attr(JSON.stringify(agentContext))}">` : ''}
 <script type="application/ld+json">${JSON.stringify(ld.length === 1 ? ld[0] : { '@context': 'https://schema.org', '@graph': ld.map(({ '@context': _, ...r }) => r) })}</script>
 </head>
 <body class="${heroTheme === 'dark' ? 'has-dark-hero' : ''} ${bodyClass}">

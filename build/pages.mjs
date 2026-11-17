@@ -155,10 +155,18 @@ export function categoryPage(c) {
   ${pageHead({ title: esc(c.name), sub: esc(sub), back: parent, media, mediaProduct: c.image && !isPhoto })}
   <section class="section" style="padding-top:0"><div class="container">${content}</div></section>`;
   const crumbs = [{ name: 'Produse', url: '/produsele-noastre/' }, ...chain.map((x) => ({ name: x.name, url: x.url }))];
-  return page({ path: c.url, title: c.name, description: truncate(`${c.name}. ${sub}. ${c.products.slice(0, 4).map((p) => p.name).join(', ')}`, 158), body, jsonld: [breadcrumbLd(crumbs), itemList(c.products)], ogCard: 'produse' });
+  return page({ path: c.url, title: c.name, description: truncate(`${c.name}. ${sub}. ${c.products.slice(0, 4).map((p) => p.name).join(', ')}`, 158), body, jsonld: [breadcrumbLd(crumbs), itemList(c.products)], ogCard: 'produse',
+    agentContext: { note: `The visitor is browsing the category page "${c.name}" (${c.products.length} products).`, chips: [`Ce produse aveți la ${c.name}?`] } });
 }
 
 // ============================================================== PRODUCT
+function productAgentContext(p) {
+  const short = p.model && p.model.length <= 24 ? p.model : truncate(p.name, 38);
+  return {
+    note: `The visitor is on the product page of "${p.name}" (slug: ${p.slug}${p.model ? `, model ${p.model}` : ''}${p.manufacturer ? `, manufacturer ${p.manufacturer}` : ''}). "This product" refers to it.`,
+    chips: [`Care sunt specificațiile cheie la ${short}?`, `Ce documente există pentru ${short}?`],
+  };
+}
 export function productPage(p, related) {
   const imgs = p.images;
   const slides = imgs.map((s, i) => `<div class="stage-slide${i === 0 ? ' is-active' : ''}">${img(s, { alt: `${p.name}${imgs.length > 1 ? `, imaginea ${i + 1}` : ''}`, sizes: '(max-width:1080px) 92vw, 640px', eager: i === 0, priority: i === 0 })}</div>`).join('');
@@ -204,6 +212,7 @@ export function productPage(p, related) {
           <div class="pd-links">
             ${p.shopUrl ? `<a href="${attr(p.shopUrl)}" target="_blank" rel="noopener">${icon('bag')}Magazin online</a>` : ''}
             <button type="button" data-share="${attr(SITE.url + p.url)}" data-share-title="${attr(p.name)}">${icon('share')}Distribuie</button>
+            <button type="button" data-agent-ask="Care sunt specificațiile cheie ale acestui produs, conform documentației?">${icon('sparkle')}Întreabă asistentul</button>
           </div>
           ${p.logos.length ? `<div class="pd-logos">${p.logos.map((l) => l.href ? `<a href="${attr(l.href)}" target="_blank" rel="noopener" aria-label="Site-ul producătorului">${img(l.src, { alt: l.alt || 'Logo producător', sizes: '240px' })}</a>` : img(l.src, { alt: l.alt || '', sizes: '240px' })).join('')}</div>` : ''}
         </div>
@@ -229,7 +238,7 @@ export function productPage(p, related) {
     ...(p.manufacturer ? { brand: { '@type': 'Brand', name: p.manufacturer } } : {}),
     category: p.chain.map((c) => c.name).join(' > '),
   };
-  return page({ path: p.url, title: p.title, description: truncate(desc || `${p.name}${p.model ? ', model ' + p.model : ''}${p.manufacturer ? ', producător ' + p.manufacturer : ''}. Distribuit în România de TEMCO.`, 158), body, jsonld: [breadcrumbLd(crumbs), ld], ogCard: 'produse', ogType: 'product' });
+  return page({ path: p.url, title: p.title, description: truncate(desc || `${p.name}${p.model ? ', model ' + p.model : ''}${p.manufacturer ? ', producător ' + p.manufacturer : ''}. Distribuit în România de TEMCO.`, 158), body, jsonld: [breadcrumbLd(crumbs), ld], ogCard: 'produse', ogType: 'product', agentContext: productAgentContext(p) });
 }
 
 // ============================================================== TAG

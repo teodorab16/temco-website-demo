@@ -557,6 +557,62 @@
     $('button', ok).addEventListener('click', () => { ok.remove(); form.reset(); form.hidden = false; if (ctx) ctx.hidden = false; card.style.minHeight = ''; });
   }
 
+  // ------------------------------------------------------------ product assistant (demo, loads on first open)
+  const agentPanel = $('[data-agent]');
+  const fab = $('[data-agent-open]');
+  if (agentPanel && fab) {
+    const OPEN = 'temco-agent-open';
+    const sess = {
+      get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+      set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* private mode */ } },
+    };
+    const small = () => matchMedia('(max-width: 640px)').matches;
+    const ver = ($('script[src*="assets/js/main.js"]')?.getAttribute('src').match(/\?v=\w+/) || [''])[0];
+    const uiUrl = new URL(`${ROOT}assets/js/agent/ui.js${ver}`, document.baseURI).href;
+    let ui = null;
+    let uiP = null;
+    let isOpen = false;
+    let locked = false;
+    const loadUI = () => (uiP ||= import(uiUrl).then((m) => (ui = m.mount(agentPanel, {
+      // on phones the panel covers the page: close it when an answer link opens another page
+      onLinkNavigate: () => { if (small()) sess.set(OPEN, '0'); },
+    }))).catch((err) => { uiP = null; console.warn('[asistent]', err); toast('Asistentul nu s-a putut încărca'); throw err; }));
+    const lock = (on) => { if (on !== locked) { locked = on; lockScroll(on); } };
+
+    function open({ animate = true, focus = true } = {}) {
+      if (isOpen) return loadUI();
+      isOpen = true;
+      agentPanel.hidden = false;
+      agentPanel.classList.toggle('no-anim', !animate || reduced);
+      requestAnimationFrame(() => requestAnimationFrame(() => agentPanel.classList.add('is-open')));
+      fab.setAttribute('aria-expanded', 'true');
+      document.documentElement.classList.add('agent-is-open');
+      lock(small());
+      sess.set(OPEN, '1');
+      if (focus) $('#agent-input')?.focus({ preventScroll: true });
+      return loadUI();
+    }
+    function close() {
+      if (!isOpen) return;
+      isOpen = false;
+      agentPanel.classList.remove('is-open');
+      fab.setAttribute('aria-expanded', 'false');
+      document.documentElement.classList.remove('agent-is-open');
+      lock(false);
+      sess.set(OPEN, '0');
+      setTimeout(() => { if (!isOpen) agentPanel.hidden = true; }, reduced ? 0 : 280);
+      fab.focus({ preventScroll: true });
+    }
+    fab.addEventListener('click', () => { open().catch(() => {}); });
+    ['pointerenter', 'focus', 'touchstart'].forEach((ev) => fab.addEventListener(ev, () => { loadUI().catch(() => {}); }, { once: true, passive: true }));
+    $('[data-agent-close]', agentPanel).addEventListener('click', close);
+    agentPanel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    $$('[data-agent-ask]').forEach((b) => b.addEventListener('click', () => { open({ focus: false }).then(() => ui.send(b.dataset.agentAsk)).catch(() => {}); }));
+    addEventListener('resize', () => { if (isOpen) lock(small()); }, { passive: true });
+    // keep the conversation open while the visitor follows links from an answer
+    if (sess.get(OPEN) === '1' && !small()) open({ animate: false, focus: false }).catch(() => {});
+  }
+
   // ------------------------------------------------------------ search
   let INDEX = null, loading = null;
   const loadIndex = () => {
