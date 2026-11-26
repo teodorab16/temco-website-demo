@@ -99,3 +99,7 @@ ANTHROPIC_API_KEY=... npm run agent -- "Ce canal de lucru are BF-H190?"
 ```bash
 ANTHROPIC_API_KEY=... npm run agent:eval
 ```
+
+Datele brute extrase (textul fiecărei pagini din PDF-uri, paginile magazinului și ale producătorilor) sunt în `data/kb-raw/`; `npm run kb` reconstruiește `data/kb.json` din ele, fără să descarce din nou.
+
+Teste: `npm run test:retrieval` verifică offline căutarea pe întrebările demo; `npm run test:agent-ui` testează asistentul în browser cu un API simulat (pornește întâi `npm run serve`; cu `BASE=https://teodorab16.github.io/temco-website-demo/` testează site-ul live).

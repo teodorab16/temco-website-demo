@@ -10,7 +10,10 @@
     "dev": "node build/build.mjs && node scripts/serve.mjs",
     "agent": "node scripts/agent-cli.mjs",
     "agent:eval": "node scripts/agent-cli.mjs --eval",
-    "vendor:sdk": "esbuild scripts/sdk-browser-entry.js --bundle --format=esm --platform=browser --minify --target=es2020 --outfile=src/vendor/anthropic-sdk.js"
+    "vendor:sdk": "esbuild scripts/sdk-browser-entry.js --bundle --format=esm --platform=browser --minify --target=es2020 --outfile=src/vendor/anthropic-sdk.js",
+    "test:agent-ui": "node scripts/test-agent-ui.cjs",
+    "test:retrieval": "node scripts/test-retrieval.mjs",
+    "kb": "python3 -I scripts/build_kb.py data/kb-raw"
   },
   "engines": {
     "node": ">=18"
